@@ -6,49 +6,15 @@
   <meta name="theme-color" content="#fff1d5">
   <meta name="description" content="Zheng Haowei’s projects and experience at the University of Sheffield, from HackSheffield to the Computer Science Society.">
   <title>Zheng Haowei · Boatfolio</title>
-  <link rel="stylesheet" href="style.css?v=boat5">
-  <script defer src="js/kenney.js?v=boat5"></script>
-  <script defer src="js/renderer.js?v=boat5"></script>
-  <script defer src="js/scene.js?v=boat5"></script>
-  <script defer src="js/navigation.js?v=boat5"></script>
-  <script defer src="js/harbour.js?v=boat5"></script>
-  <script defer src="js/main.js?v=boat5"></script>
+  <link rel="stylesheet" href="style.css?v=boat6">
+  <script defer src="js/kenney.js?v=boat6"></script>
+  <script defer src="js/renderer.js?v=boat6"></script>
+  <script defer src="js/scene.js?v=boat6"></script>
+  <script defer src="js/navigation.js?v=boat6"></script>
+  <script defer src="js/harbour.js?v=boat6"></script>
+  <script defer src="js/main.js?v=boat6"></script>
 </head>
 <body>
-  <!-- Projected faces of Kenney's Nature sign. Reuse the board without
-       its post for the two map controls. Labels remain native button text. -->
-  <svg class="timber-art" aria-hidden="true" focusable="false">
-    <defs>
-      <g id="plaque">
-        <path fill="#9f542e" d="M1 67 1 7 10 1 239 1 239 61 230 67Z"/>
-        <path fill="#ffd38c" d="M1 7 10 1 239 1 230 7Z"/>
-        <path fill="#83432b" d="M230 67 230 7 239 1 239 61Z"/>
-        <path fill="#d9904e" d="M1 67 1 7 230 7 230 67Z"/>
-        <path fill="#f3b665" d="M1 67 1 7 13 13 13 61Z"/>
-        <path fill="#ba6838" d="M1 67 13 61 218 61 230 67Z"/>
-        <path fill="#9f542e" d="M230 67 218 61 218 13 230 7Z"/>
-        <path fill="currentColor" d="M13 61 13 13 218 13 218 61Z"/>
-        <path fill="none" stroke="#663b2a" stroke-width="1.4" d="M13 61 13 13 218 13 218 61ZM1 7H230V67M230 7L239 1"/>
-        <path fill="none" stroke="#382f34" stroke-width="2.2" d="M1 67 1 7 10 1 239 1 239 61 230 67Z"/>
-        <path fill="#60402e" d="M5 34h5v5H5zM221 34h5v5h-5z"/>
-      </g>
-      <g id="short-plaque">
-        <path fill="#f1ad60" d="M1 67V7L8 1H67V61L60 67Z"/>
-        <path fill="#ffd38c" d="M1 7 8 1H67L60 7Z"/>
-        <path fill="#86432b" d="M60 67V7L67 1V61Z"/>
-        <path fill="#b66839" d="M1 67 7 61H54L60 67Z"/>
-        <path fill="currentColor" stroke="#663b2a" stroke-width="1.4" d="M7 61V13H54V61Z"/>
-        <path fill="none" stroke="#382f34" stroke-width="2.2" d="M1 67V7L8 1H67V61L60 67ZM1 7H60L67 1"/>
-      </g>
-      <g id="signpost">
-        <path fill="#c17a42" d="M115 84 115 -5 124 -11 143 -11 143 78 134 84Z"/>
-        <path fill="#804228" d="M134 84 134 -5 143 -11 143 78Z"/>
-        <path fill="#ffcf86" d="M115 -5 124 -11 143 -11 134 -5Z"/>
-        <path fill="none" stroke="#382f34" stroke-width="2" d="M115 84 115 -5 124 -11 143 -11 143 78 134 84Z"/>
-        <use href="#plaque"/>
-      </g>
-    </defs>
-  </svg>
   <header class="mast">
     <div class="identity">
       <h1>Zheng Haowei</h1>
@@ -56,7 +22,6 @@
     </div>
     <nav aria-label="Portfolio">
       <button id="quick" class="action" aria-haspopup="dialog">
-        <svg aria-hidden="true" class="board" viewBox="0 0 240 68" preserveAspectRatio="none"><use href="#plaque"/></svg>
         Quick View
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>
       </button>
@@ -69,19 +34,16 @@
   <main>
     <section id="world" aria-label="Boatfolio" aria-describedby="how">
       <canvas id="sea" aria-hidden="true"></canvas>
-      <div class="paper" aria-hidden="true"></div>
       <button class="sign" id="works" data-view="experience" aria-haspopup="dialog">
-        <svg aria-hidden="true" class="board" viewBox="0 0 240 68" preserveAspectRatio="none"><use href="#signpost"/></svg>
         Experience<span aria-hidden="true">↗</span>
       </button>
       <button class="sign" id="tower" data-view="projects" aria-haspopup="dialog">
-        <svg aria-hidden="true" class="board" viewBox="0 0 240 68" preserveAspectRatio="none"><use href="#signpost"/></svg>
         Projects<span aria-hidden="true">↗</span>
       </button>
       <button hidden class="sign" id="mill" data-view="log" aria-haspopup="dialog">
-        <svg aria-hidden="true" class="board" viewBox="0 0 240 68" preserveAspectRatio="none"><use href="#signpost"/></svg>
         Ship’s Log<span aria-hidden="true">↗</span>
       </button>
+      <div class="paper" aria-hidden="true"></div>
       <div class="legend" id="how">
         <div class="keys">
           <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Sail</span>
@@ -93,8 +55,6 @@
         <span class="sr">Arrow keys also steer. Press E at a dock. Escape opens or closes Quick View.</span>
       </div>
       <button class="reset" id="reset" aria-label="Return to port" title="Return to port">
-        <svg aria-hidden="true" class="board" viewBox="0 0 240 68" preserveAspectRatio="none"><use href="#plaque"/></svg>
-        <svg aria-hidden="true" class="board compact" viewBox="0 0 68 68"><use href="#short-plaque"/></svg>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 6M3 5v6h6"/></svg>
         <span>Return to port</span>
       </button>
@@ -120,7 +80,6 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#git-mark"/></svg><span>GitHub</span>
         </a>
         <button class="close" aria-label="Close and return to the harbour" title="Return to the harbour (Esc)">
-          <svg aria-hidden="true" class="board compact" viewBox="0 0 68 68"><use href="#short-plaque"/></svg>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg>
         </button>
       </header>
@@ -270,7 +229,7 @@ sinatra</code></pre>
           <dl>
             <dt><a href="https://github.com/shorepine/kenney/tree/3694c6879e487c108f55677be7dd2ca75b07cc3b/3d/watercraft" target="_blank" rel="noopener">Watercraft ↗</a></dt><dd>The sailboat, tug and red buoys.</dd>
             <dt><a href="https://github.com/shorepine/kenney/tree/3694c6879e487c108f55677be7dd2ca75b07cc3b/3d/pirate" target="_blank" rel="noopener">Pirate ↗</a></dt><dd>The tower, docks, flags, crates, barrels and rock formations.</dd>
-            <dt><a href="https://github.com/shorepine/kenney/tree/3694c6879e487c108f55677be7dd2ca75b07cc3b/3d/nature" target="_blank" rel="noopener">Nature ↗</a></dt><dd>Trees, coastal rocks, the ground under the buildings and the <a href="https://github.com/shorepine/kenney/blob/3694c6879e487c108f55677be7dd2ca75b07cc3b/3d/nature/sign.glb" target="_blank" rel="noopener">wooden sign ↗</a>.</dd>
+            <dt><a href="https://github.com/shorepine/kenney/tree/3694c6879e487c108f55677be7dd2ca75b07cc3b/3d/nature" target="_blank" rel="noopener">Nature ↗</a></dt><dd>Trees, coastal rocks, the ground under the buildings and the <a href="https://github.com/shorepine/kenney/blob/3694c6879e487c108f55677be7dd2ca75b07cc3b/3d/nature/sign.glb" target="_blank" rel="noopener">signpost ↗</a>.</dd>
             <dt><a href="https://github.com/shorepine/kenney/tree/3694c6879e487c108f55677be7dd2ca75b07cc3b/3d/city-industrial" target="_blank" rel="noopener">City Industrial ↗</a></dt><dd>The three-chimney factory and the little workshops.</dd>
             <dt><a href="https://github.com/shorepine/kenney/blob/3694c6879e487c108f55677be7dd2ca75b07cc3b/3d/hexagon/building-mill.glb" target="_blank" rel="noopener">Hexagon ↗</a></dt><dd>The windmill you just found.</dd>
           </dl>

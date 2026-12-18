@@ -36,9 +36,11 @@ The chart repeats horizontally and vertically. Each frame uses the nearest copy 
 
 ### Signs
 
-`layout()` measures the three sign buttons together after a resize or font load. `signAt()` uses each rendered island’s projected bounds to determine when it enters the visible sea. Sailing back from the north reveals the factory chimneys before the dock. The sign appears at the water’s edge as soon as those bounds enter the frame, then follows the quay. The paper, instructions and Return to port button limit the available space. The same visibility rule applies to the tower and windmill. Only the E shortcut depends on docking range.
+`layout()` measures the three sign buttons together after a resize or font load. `signAt()` uses each rendered island’s projected bounds to determine when it enters the visible sea. Sailing back from the north reveals the factory chimneys before the dock. The sign appears at the water’s edge as soon as those bounds enter the frame, then follows the quay. The paper, instructions and Return to port button limit the available space. The same visibility rule applies to the tower and windmill.
 
-The arrow and E share the same space. Position updates use an unanimated CSS translation and skip unchanged pixels. The signs stay opaque. When the sail approaches an edge, the sign steps sideways if there is room. On a direct approach the sign hops clear of the bow. The label returns to the dock on the first clear frame. Entering keyboard range lifts it by six pixels unless reduced motion is enabled.
+Each sign has a fixed offset from its island. The Ship’s Log sits beside the rocks to the left of the central channel. Only the viewport margins can constrain these positions. Pixel updates use the same camera transform as the island and skip unchanged positions.
+
+After placing the signs, `guide()` enables E when the hull reaches a visible sign or comes within docking range of that island. The arrow and E have the same dimensions. Only the badge changes colour on approach. All three signs stay opaque and accept a click or tap as soon as they appear.
 
 ### Buoys and collision
 
@@ -58,7 +60,7 @@ The 23 scene meshes and one sign model come from [Kenney](https://kenney.nl/asse
 | [City Industrial](https://github.com/shorepine/kenney/tree/3694c6879e487c108f55677be7dd2ca75b07cc3b/3d/city-industrial) | building-m, building-i |
 | [Hexagon](https://github.com/shorepine/kenney/tree/3694c6879e487c108f55677be7dd2ca75b07cc3b/3d/hexagon) | building-mill |
 
-The wooden buttons use the visible faces of Kenney’s Nature sign. I projected the front, top, side and post from the GLB into SVG, widened the inset for text and shortened the post. The colours match the dock timbers. The inline definitions in `index.html` provide the freestanding sign, the board used by Quick View and Return to port, and a square version for the compact controls. They scale with the browser and share the same button text and keyboard controls. No model download or per-frame mesh rendering is needed for the signs.
+The three signs share `assets/quay.png`, a 530 × 190 render of the Nature sign. The sign uses a wider face for the text and a shorter post. The windmill’s palette supplies the terracotta top, cream face and timber base. The harbour renderer shades the model once offline. The projection is levelled before export to align with the HTML label. CSS scales the board with the button and extends the post below its hit area. The same paper grain covers the sign and the island. The controls outside the map use CSS borders and shadows.
 
 The 23 scene GLBs were flattened to bottom-centred positions with duplicate points removed and colours remapped to a harbour palette. Each entry contains base64-encoded little-endian signed 16-bit XYZ coordinates at 2,000 units per metre, a second array of 16-bit triangle indices in groups of four (three vertices and one palette index), and a list of sRGB hex colours. The mesh coordinates and face connectivity come from the published assets.
 
@@ -82,7 +84,7 @@ The reference repositories informed the design and review process. None is a run
 - The paper follows the measured profile, navigation and instructions. A narrow phone puts the bio below the name and controls. The factory moves down slightly on short portrait screens. Keep the text visible when changing either margin.
 - Add a role as a `details` element in `#experience`. Use the CV for the bullets. Opening a role hides its short summary. Add projects as `article` elements in `#projects` with verified source links and local image dimensions. Both sections share their markup with Quick View.
 - The windmill opens `#log` with the story behind the site, five model sources and sailing notes. Keep technical setup and rendering details in this README. Keep sign IDs and section IDs in sync with the controls.
-- Change the shared cache version in `index.html` when updating CSS or JavaScript. The current suffix is `?v=boat5`.
+- Change the shared cache version in `index.html` when updating CSS or JavaScript. The current suffix is `?v=boat6`.
 
 ## Automated checks
 
@@ -93,9 +95,9 @@ node --test tests/*.test.cjs
 ```
 
 - `tests/navigation.test.cjs` uses the real meshes and collision solver. It covers the passage behind Experience, both buoy types from 32 headings and crossing chart boundaries.
-- `tests/harbour.test.cjs` runs the animation loop with a simulated viewport, fixed sprite bounds and an empty sea. It checks the first frame of the returning factory, early discovery of the windmill, sign clearance, immediate reset and matching buoy heights when steering in opposite directions with reduced motion on and off.
+- `tests/harbour.test.cjs` runs the animation loop with a simulated viewport, fixed sprite bounds and an empty sea. It checks the first frame of the returning factory, early discovery of the windmill, a constant island-to-sign offset and E activation from both directions, immediate reset and matching buoy heights when steering in opposite directions with reduced motion on and off.
 
-To check the optional discovery, sail north between the paired flags. On portrait screens, bear left around the factory first. Open the sign before reaching the dock. Close it with Escape, sail closer and open it with E. Quick View should still contain only Projects and Experience.
+To check the optional discovery, sail north between the paired flags. On portrait screens, bear left around the factory first. Open the sign before reaching the dock. Close it with Escape, sail up the middle and open it with E. Approach the sign itself from the west. Check that it stays beside the rocks while sailing underneath it. Quick View should still contain only Projects and Experience.
 
 ## Review before release
 
