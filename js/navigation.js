@@ -42,18 +42,18 @@ const SeaRoutes = (() => {
   }
 
   function contact(edges,x,z) {
-    let closest = Infinity, face = -Infinity, normal, edge;
+    let closest = Infinity, face = -Infinity, normalX, normalZ, edge;
     for (const e of edges) {
       const dx = x-e.x, dz = z-e.z;
       const side = dx*e.nx + dz*e.nz;
       if (side>face) {face=side; edge=e;}
       const t = Math.max(0,Math.min(1,(dx*e.dx+dz*e.dz)/(e.length*e.length)));
       const u = dx-t*e.dx, v = dz-t*e.dz, d2 = u*u+v*v;
-      if (d2 < closest) {closest=d2; normal=[u,v];}
+      if (d2 < closest) {closest=d2; normalX=u; normalZ=v;}
     }
     if (face <= 1e-8) return {distance:face,nx:edge.nx,nz:edge.nz};
     const d = Math.sqrt(closest);
-    return {distance:d,nx:normal[0]/d,nz:normal[1]/d};
+    return {distance:d,nx:normalX/d,nz:normalZ/d};
   }
 
   function chart(places,unit,width,height,radius) {
@@ -66,12 +66,15 @@ const SeaRoutes = (() => {
     function closest(p,x,y) {
       const delta = relative(p,x,y);
       const a = -delta.x/p.scale, b = -delta.y/(tilt*p.scale);
-      const distance = Math.hypot(a,b);
-      if (p.buoy) return {
-        distance:(distance-.36)*p.scale,
-        nx:distance ? a/distance : 1, nz:distance ? b/distance : 0
-      };
-      if (distance>10+5*unit/p.scale) return {distance:Infinity};
+      if (p.buoy) {
+        const distance = Math.hypot(a,b);
+        return {
+          distance:(distance-.36)*p.scale,
+          nx:distance ? a/distance : 1, nz:distance ? b/distance : 0
+        };
+      }
+      const limit = 10+5*unit/p.scale;
+      if (a*a+b*b > limit*limit) return {distance:Infinity};
       let best = {distance:Infinity};
       for (const edges of outlines(p.name)) {
         const hit = contact(edges,a,b);
@@ -88,8 +91,9 @@ const SeaRoutes = (() => {
       const stride = length/steps;
       for (let i=0; i<steps; i++) {
         let x = boat.x+dx/steps, y = boat.y+dy/steps;
+        let clear;
         for (let pass=0;pass<5;pass++) {
-          let clear = true;
+          clear = true;
           for (const p of places) {
             const {distance,nx,nz} = closest(p,x,y);
             const overlap = radius-distance;
@@ -111,7 +115,7 @@ const SeaRoutes = (() => {
         }
         // A tight rock gap can have opposing normals. Retain the previous
         // safe position so reversing is always possible.
-        if (places.some(p=>closest(p,x,y).distance < radius-unit*.001)) break;
+        if (!clear && places.some(p=>closest(p,x,y).distance < radius-unit*.001)) break;
         boat.x=x;
         boat.y=y;
       }

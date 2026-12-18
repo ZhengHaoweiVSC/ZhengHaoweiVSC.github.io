@@ -12,17 +12,13 @@ function createHarbour(canvas, announce) {
   const boat = {x:0, y:0, vx:0, vy:0, angle:2.04};
   const camera = {x:0,y:0};
   const sail = document.createElement('canvas');
-  const water = document.createElement('canvas');
   const coast = document.createElement('canvas');
-  water.setAttribute('aria-hidden','true');
   coast.setAttribute('aria-hidden','true');
-  canvas.before(water);
   canvas.after(coast);
   coast.className = 'shoreline';
-  water.className = 'ocean';
   let width, height, unit, density, portrait, shoreTop, shoreBottom;
   let sea, home, hullRadius, mapWidth, mapHeight, windmill;
-  let drift, tileSize;
+  let drift, tileSize, resetTop;
   const foam = new Map();
   let places, islands, target, nearest = null, frameId, last = 0, time = 0;
   let running = false, active = false, ship, lastAngle, lastWake = 0;
@@ -61,16 +57,6 @@ function createHarbour(canvas, announce) {
   }
 
   function seaChart() {
-    water.width = width*density;
-    water.height = height*density;
-    const c = water.getContext('2d');
-    c.scale(density,density);
-    const fill = c.createLinearGradient(0,0,width*.35,height);
-    fill.addColorStop(0,'#33849e');
-    fill.addColorStop(.53,'#1b6395');
-    fill.addColorStop(1,'#154b80');
-    c.fillStyle = fill;
-    c.fillRect(0,0,width,height);
     // A seamless transparent tile scrolls over the fixed water colour.
     const tile = document.createElement('canvas');
     tileSize = Math.ceil(16*unit);
@@ -158,7 +144,7 @@ function createHarbour(canvas, announce) {
   function layout() {
     const oldX = home && (boat.x-home.x)/mapWidth;
     const oldY = home && (boat.y-home.y)/mapHeight;
-    const rotated = portrait !== (canvas.clientWidth/canvas.clientHeight<.94);
+    const wasPortrait = portrait;
     width = canvas.clientWidth;
     height = canvas.clientHeight;
     if (!width || !height) return;
@@ -175,21 +161,26 @@ function createHarbour(canvas, announce) {
     const text = document.querySelector('.identity').getBoundingClientRect();
     const nav = document.querySelector('.mast nav').getBoundingClientRect();
     const keys = document.querySelector('.legend').getBoundingClientRect();
-    const margin = small ? 10 : portrait ? 16 : 24;
+    resetTop = document.querySelector('#reset').getBoundingClientRect().top;
+    // Size the paper to the actual wrapped text, including after a font swap.
+    const margin = small ? 8 : 13;
     const high = Math.max(text.bottom,nav.bottom)+margin;
-    const low = nav.bottom+margin;
-    shoreTop = x => high + (low-high)*clamp((x-text.right*.71) / Math.max(1,nav.left-text.right*.71),0,1)
-      + (portrait?5:height*.028)*Math.cos(Math.PI*x/width*1.4);
-    shoreBottom = x => keys.top-margin + (height-keys.top+50)*Math.max(0,(x-keys.right*.98)/Math.max(70,width*.3));
+    const low = text.right >= nav.left ? high : nav.bottom+margin;
+    const slope = Math.max(width*.18,nav.left-text.right);
+    shoreTop = x => high + (low-high)*clamp((x-text.right)/slope,0,1)
+      + Math.min(5,height*.007)*Math.cos(Math.PI*x/width*1.4);
+    shoreBottom = x => keys.top-margin + (height-keys.top+50)*Math.max(0,(x-keys.right)/Math.max(70,width*.3));
     const place = (name,x,y,radius,size=1,sign=null) =>
       ({name,x:width*x,y:height*y,radius,scale:unit*size,sign});
+    // Leave room for the chimneys under a three-line phone bio.
+    const factoryY = clamp((high+5.1*unit)/height,.32,.35);
     islands = portrait
-      ? [place('works',.71,.32,7.1,.84,works), place('tower',.235,.726,6.35,.84,tower)]
+      ? [place('works',.71,factoryY,7.1,.84,works), place('tower',.235,.726,6.35,.84,tower)]
       : [place('works',.795,Math.max(.431,.584-unit*5.04/height),7.1,.94,works), place('tower',.17,.641,6.35,.925,tower)];
     // Keep the tall silhouettes clear of the labels, including at short heights.
     for(const p of islands) {
       const top = p.sign === works ? 7 : 9.23;
-      const room = p.y - (p.sign===works ? low : high) + (portrait ? 0 : 2);
+      const room = p.y - shoreTop(p.x);
       p.scale = Math.min(p.scale, Math.max(unit*.61,room/top));
     }
     const millY = -Math.max(height*.39,unit*12);
@@ -198,7 +189,7 @@ function createHarbour(canvas, announce) {
     places = [...islands];
     const add = (name,x,y,radius,size) => places.push({name,x,y,radius,scale:unit*size});
     const mark = (x,y,flag=false) => places.push({
-      name:flag?'marker':'buoy',x,y,scale:unit*.93,buoy:true
+      name:flag?'marker':'buoy',x,y,scale:unit*.93,buoy:true,phase:places.length*2.4
     });
     if(!portrait) {
       places.push(place('shore',.945,1.012,6.3,1.1));
@@ -229,9 +220,10 @@ function createHarbour(canvas, announce) {
     add('shore',home.x-unit*3,home.y+down,6.3,.98);
     mark(home.x+unit*1.7,home.y+down*.52);
     sea = SeaRoutes.chart(places,unit,mapWidth,mapHeight,hullRadius);
+    for(const p of islands) p.sign.hidden = false;
     for(const p of islands) {
-      p.sign.hidden = false;
-      p.signWidth = p.sign.offsetWidth;
+      p.halfWidth = p.sign.offsetWidth/2;
+      p.halfHeight = p.sign.offsetHeight/2;
     }
     const pixels = Math.ceil(clamp(unit*Math.max(1.28,density),32,74));
     for (const name of new Set(places.map(p=>p.name))) {
@@ -239,21 +231,21 @@ function createHarbour(canvas, announce) {
         sprites[name] = {...render(Quays[name],pixels),pixels};
       }
     }
+    lastAngle = undefined;
     paperEdges();
     seaChart();
-    reset();
-    if(!rotated && Number.isFinite(oldX) && Number.isFinite(oldY)) {
+    returnToPort();
+    if(wasPortrait===portrait && Number.isFinite(oldX) && Number.isFinite(oldY)) {
       boat.x = home.x+oldX*mapWidth;
       boat.y = home.y+oldY*mapHeight;
-      if(places.some(p=>sea.closest(p,boat.x,boat.y).distance<hullRadius)) reset();
+      if(places.some(p=>sea.closest(p,boat.x,boat.y).distance<hullRadius)) returnToPort();
       follow(1);
     }
     draw();
   }
 
-  function reset() {
+  function returnToPort() {
     target = null;
-    lastAngle = undefined;
     trail.length = 0;
     held.clear();
     camera.x = camera.y = 0;
@@ -321,7 +313,7 @@ function createHarbour(canvas, announce) {
       }
     }
     while (trail.length && time-trail[0].born>1.32) trail.shift();
-    follow(reduced.matches ? 1 : 1-Math.exp(-7*dt));
+    follow(damp);
     active = moving || held.size>0 || !!target;
   }
 
@@ -372,31 +364,47 @@ function createHarbour(canvas, announce) {
     paintMesh(ship,x,y+size*.042*Math.sin(time*2.2),size);
   }
 
-  function buoy(x,y,marked) {
-
-    const size = unit*.93;
+  function buoy(p,x,y) {
+    const size = p.scale;
     ring(ctx,x,y,size*.78,size*.29,'#fff4d5cf',1.25,[size*.5,size*.1],time*7);
     ring(ctx,x,y,size*1.15,size*.49,'#91cfdd',1,[size*.39,size*.45],time*-6);
-    paintMesh(sprites[marked?'marker':'buoy'],x,y+size*.052*Math.sin(time*2.3+x),size);
+    // A marker's phase stays fixed as the camera pans or the chart wraps.
+    const bob = reduced.matches ? 0 : Math.min(1.5,size*.035)*Math.sin(time*1.35+p.phase);
+    paintMesh(sprites[p.name],x,y+bob,size);
   }
 
   function signAt(p,x,y) {
-    // Only reveal the log at its dock. Keep the two main signs attached
-    // to their landmarks, never pinned to the edge of the viewport.
-    const sx=x+(p===windmill ? -1 : .5)*p.scale;
-    let sy=y+(p.sign===works ? 2.28 : 2.72)*p.scale;
-    const bx=boat.x+camera.x, by=boat.y+camera.y;
-    const half=p.signWidth/2;
-    if(Math.abs(bx-sx)<half+1.6*unit && sy>by-4.6*unit && sy<by+1.8*unit) {
-      sy=by+2.2*unit;
+    // On the return trip the chimneys enter the frame well before the dock.
+    // Use the same projected mesh bounds as paintMesh, not the label anchor.
+    const image=sprites[p.name];
+    const left=x+image.x*p.scale, top=y+image.y*p.scale;
+    const right=left+image.w*p.scale, bottom=top+image.h*p.scale;
+    const edge=clamp(right,0,width);
+    const onScreen = right>0 && left<width && bottom>=shoreTop(edge) &&
+      top<=Math.min(height,shoreBottom(edge));
+    const hidden = p!==nearest && (p===windmill || !onScreen);
+    if (p.sign.hidden!==hidden) p.sign.hidden=hidden;
+    if (hidden) return;
+
+    const {halfWidth,halfHeight}=p;
+    const sx=clamp(x+(p===windmill ? -1 : .5)*p.scale,halfWidth+12,width-halfWidth-12);
+    const anchor=y+(p.sign===works ? 2.28 : 2.72)*p.scale;
+    // Keep the whole sign readable as its dock passes behind the paper.
+    const nearEdge=sx-halfWidth;
+    const sy=clamp(anchor,shoreTop(nearEdge)+halfHeight+10,
+      Math.min(resetTop,shoreBottom(nearEdge))-halfHeight-16);
+    // Let the sail show through while the sign stays anchored to the dock.
+    const dx=boat.x+camera.x-sx, dy=boat.y+camera.y-sy;
+    const crossing=Math.abs(dx)<halfWidth+unit && dy> -halfHeight-unit && dy<halfHeight+3*unit;
+    if(crossing!==p.crossing) {
+      p.sign.classList.toggle('crossing',crossing);
+      p.crossing=crossing;
     }
-    const left=clamp(sx,half+12,width-half-12);
-    const top=shoreTop(left)+34, bottom=Math.min(height-36,shoreBottom(left)-34);
-    const visible = p===nearest || (p!==windmill && sx>0 && sx<width && sy>=top-25 && sy<=bottom+25);
-    p.sign.hidden=!visible;
-    if (visible) {
-      p.sign.style.left=left+'px';
-      p.sign.style.top=clamp(sy,top,bottom)+'px';
+    const px=Math.round(sx), py=Math.round(sy);
+    if(px!==p.signX || py!==p.signY) {
+      p.sign.style.translate=px+'px '+py+'px';
+      p.signX=px;
+      p.signY=py;
     }
   }
 
@@ -440,7 +448,7 @@ function createHarbour(canvas, announce) {
     };
     for (const {p,x,y,delta} of visible.sort((a,b)=>a.y-b.y)) {
       if(!painted && delta.y>0) player();
-      if(p.buoy) {buoy(x,y,p.name==='marker');continue;}
+      if(p.buoy) {buoy(p,x,y);continue;}
       const sprite=sprites[p.name];
       const u=-delta.x/p.scale, v=-delta.y/p.scale;
       if(painted && (sprite.covers(u,v) || sprite.covers(u,v-.8)
@@ -495,7 +503,7 @@ function createHarbour(canvas, announce) {
   window.addEventListener('focus',schedule);
   document.addEventListener('visibilitychange',()=>document.hidden?stop():schedule());
   reduced.addEventListener('change',()=>{
-    time=0;
+    time=lastWake=0;
     follow(1);
     trail.length = 0;
     schedule();
@@ -510,7 +518,7 @@ function createHarbour(canvas, announce) {
   layout();
   document.fonts.ready.then(resize);
   return {
-    reset,
+    reset(){ returnToPort(); draw(); },
     near:()=>nearest?.sign.dataset.view,
     move(key, pressed){
       if(pressed){ target = null; held.add(key); }
