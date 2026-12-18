@@ -1,126 +1,161 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en-GB">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Zheng Haowei's portfolio</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
-    <link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fff1d5">
+  <meta name="description" content="Zheng Haowei, computer science student in Sheffield. Explore my interactive harbour or jump straight to my experience and projects.">
+  <title>Zheng Haowei · Paper Harbour</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="js/kenney.js"></script>
+  <script defer src="js/renderer.js"></script>
+  <script defer src="js/scene.js"></script>
+  <script defer src="js/harbour.js"></script>
+  <script defer src="js/main.js"></script>
 </head>
 <body>
-    <!-- Wobbly pen-line filter used by the panel borders -->
-    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-        <filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
-            <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="n"/>
-            <feDisplacementMap in="SourceGraphic" in2="n" scale="5"/>
-        </filter>
-    </svg>
-
-    <div class="coffee"><img src="coffee.png" alt=""></div>
-
-    <header class="masthead">
-        <h1>Zheng Haowei</h1>
-        <p>Portfolio Website</p>
-    </header>
-
-    <main id="portfolio">
-        <article class="panel">
-            <div class="words">
-                <h2>Inclusive Rating Review Website</h2>
-                <p>A website with a self-made database, alongside a Gemini API AI insight tool that summarizes reviews, built with homemade HTML code and CSS styling.</p>
-                <p class="award">Won People’s Choice Awards</p>
-                <p><a href="https://github.com/el124-choi/swics_hackathon/blob/main/Website.html" target="_blank" rel="noopener">Inclusive Rating Review Website GitHub repository</a></p>
+  <header class="mast">
+    <div class="identity">
+      <h1>Zheng Haowei</h1>
+      <p>Computer science student</p>
+    </div>
+    <nav aria-label="Portfolio">
+      <button id="quick" class="action" aria-haspopup="dialog">Quick View
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+      </button>
+      <a class="github" href="https://github.com/ZhengHaoweiVSC" target="_blank" rel="noopener" aria-label="GitHub profile (opens in a new tab)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M12 .7a11.6 11.6 0 0 0-3.66 22.6c.58.11.8-.25.8-.56v-2.16c-3.24.7-3.92-1.38-3.92-1.38-.53-1.33-1.29-1.68-1.29-1.68-1.05-.72.08-.71.08-.71 1.17.08 1.78 1.2 1.78 1.2 1.04 1.77 2.72 1.26 3.38.96.1-.75.41-1.26.74-1.55-2.58-.29-5.3-1.29-5.3-5.74 0-1.27.46-2.31 1.2-3.12-.12-.29-.52-1.48.12-3.08 0 0 .98-.31 3.2 1.19a11.13 11.13 0 0 1 5.82 0c2.22-1.5 3.19-1.19 3.19-1.19.64 1.6.24 2.79.12 3.08a4.5 4.5 0 0 1 1.21 3.12c0 4.46-2.72 5.44-5.31 5.73.42.36.79 1.07.79 2.16v3.16c0 .31.21.68.8.56A11.6 11.6 0 0 0 12 .7Z"/></svg>
+        <span>GitHub</span>
+      </a>
+    </nav>
+  </header>
+  <main>
+    <section id="world" aria-label="Paper Harbour" aria-describedby="how">
+      <canvas id="sea" aria-hidden="true"></canvas>
+      <div class="paper" aria-hidden="true"></div>
+      <button class="sign" id="works" data-view="experience" aria-haspopup="dialog">
+        Experience<span aria-hidden="true">↗</span>
+      </button>
+      <button class="sign" id="tower" data-view="projects" aria-haspopup="dialog">
+        Projects<span aria-hidden="true">↗</span>
+      </button>
+      <div class="legend" id="how">
+        <div class="keys">
+          <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Sail</span>
+          <span><kbd>E</kbd> Open</span>
+          <span><kbd>Esc</kbd> Quick View</span>
+        </div>
+        <p class="mouse">Click the water to sail or a sign to open.</p>
+        <p class="touch">Tap the water to sail. Tap a sign to open.</p>
+        <span class="sr">Arrow keys also steer. Press E at a dock. Escape opens or closes Quick View.</span>
+      </div>
+      <button class="reset" id="reset" aria-label="Recentre boat" title="Recentre boat">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 6M3 5v6h6"/></svg>
+        <span>Recentre</span>
+      </button>
+      <div class="sr" id="near" role="status"></div>
+    </section>
+    <dialog open id="folio" aria-labelledby="heading">
+      <div class="toolbar">
+        <h2 id="heading" tabindex="-1">Quick View</h2>
+        <button class="close" aria-label="Close and return to the harbour">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg>
+        </button>
+      </div>
+      <div class="pages" tabindex="0" role="region" aria-label="Portfolio content">
+        <div class="intro">
+          <p>I’m Zheng Haowei, a computer science student in Sheffield. I build tools for working with data, make games and help run HackSheffield.</p>
+          <a href="https://github.com/ZhengHaoweiVSC" target="_blank" rel="noopener">GitHub ↗</a>
+        </div>
+        <section id="projects">
+          <h3>Projects</h3>
+          <article>
+            <div>
+              <p class="meta">SWICS Hackathon · Feb 2026</p>
+              <h4>The Vibe Check</h4>
+              <strong>People’s Choice Award</strong>
+              <p>I led the team that built this inclusive review site in HTML and JavaScript. We used the Gemini API to turn reviews into summaries and policy recommendations.</p>
+              <a href="https://github.com/el124-choi/swics_hackathon" target="_blank" rel="noopener">View code on GitHub ↗</a>
             </div>
-            <div class="pic">
-                <img src="HackSWICS.jpg" alt="Inclusive Rating Review Website winning people's choice awards at SWICS" width="500" height="333">
+            <img src="assets/swics.webp" loading="lazy" width="1080" height="720" alt="Our team with the People’s Choice Award at SWICS">
+          </article>
+          <article>
+            <div>
+              <p class="meta">HackSheffield 10 · Nov 2025</p>
+              <h4>Project Odyssey</h4>
+              <strong>Award for Unity controls and UI</strong>
+              <p>I worked on procedural maps and boat physics for a 2D roguelike in Unity and C#. I experimented with how a boat should turn and carry momentum across the water.</p>
+              <a href="https://github.com/ZhengHaoweiVSC/Hacksheffield" target="_blank" rel="noopener">View code on GitHub ↗</a>
             </div>
-        </article>
-
-        <article class="panel">
-            <div class="words">
-                <h2>Roguelike Boat Game</h2>
-                <p>A procedurally generated roguelike boat game created at the HackSheffield Hackathon using the Unity engine and the C# programming language.</p>
-                <p class="award">Won HackSheffield Award</p>
-                <p><a href="https://github.com/ZhengHaoweiVSC/Hacksheffield" target="_blank" rel="noopener">HackSheffield Roguelike Boat Game GitHub repository</a></p>
+            <img src="assets/odyssey.webp" loading="lazy" width="906" height="560" alt="Top-down view of the player’s boat sailing through a pixel-art sea">
+          </article>
+          <article>
+            <div>
+              <p class="meta">Web application</p>
+              <h4>Badly Brewed Coffee</h4>
+              <strong>First-class grade</strong>
+              <p>I worked on a coffee ordering app built with Ruby, SQLite3, HTML and JavaScript. Customers can place orders, baristas fulfil them and managers run the shop.</p>
             </div>
-            <div class="pic">
-                <img src="Project Odyssey.png" alt="HackSheffield Roguelike Boat Game on dev post" width="500" height="333">
+            <img src="assets/coffee.webp" loading="lazy" width="1100" height="642" alt="Coffee shop dashboard showing the bean catalogue and loyalty card">
+          </article>
+          <article>
+            <div>
+              <p class="meta">Durham Hackathon</p>
+              <h4>Flight path optimisation</h4>
+              <p>I worked on a website that used around 120 GB of flight data to explore more efficient routes.</p>
             </div>
-        </article>
-
-        <article class="panel">
-            <div class="words">
-                <h2>Badly Brewed Coffee</h2>
-                <p>A website using a SQLite3 database, built with JavaScript, HTML, Ruby and GitHub, that lets customers order coffee and create accounts online, with many functions for baristas, admins, managers and more.</p>
-                <p class="award">Received a first class grade</p>
-                <pre class="slip"># Instructions to run the website
-git clone https://git.shefcompsci.org.uk/com1001-2025-26/team24/project.git
-cd project
-bundle install
-sinatra
-
-# Logins (username / password)
-admin1 / admin1
-customer / customer
-etc.</pre>
-            </div>
-            <div class="pic">
-                <img src="BadlyBrewCoffee.png" alt="Badly Brewed Coffee website" width="500" height="333">
-            </div>
-        </article>
-
-        <article class="panel">
-            <div class="words">
-                <h2>Flight Data Optimization Website</h2>
-                <p>A website capable of reading 120GB of data to find the most optimal flight path for a given flight, built at the Durham Hackathon.</p>
-            </div>
-            <div class="pic">
-                <p class="stat">120 GB</p>
-            </div>
-        </article>
-    </main>
-
-    <footer class="colophon"><p>More on my curriculum vitae~</p></footer>
-
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-    <script>
-        const coffee = document.querySelector('.coffee');
-        const img = coffee.querySelector('img');
-        gsap.set(coffee, { xPercent: -50, yPercent: -50 });
-        gsap.set(img, { scale: 0.7 });
-
-        const mouse = { x: 0, y: 0 };
-        const cup = { x: 0, y: 0, s: 0.2 };
-
-        const MIN = 0.16, MAX = 0.6;
-        const FAR = 200;
-        const POP = 1.3;
-        const LAG = 0.05;
-
-        addEventListener('pointermove', e => {
-            mouse.x = e.clientX;
-            mouse.y = e.clientY;
-            coffee.classList.add('on');
-        });
-
-        gsap.ticker.add(() => {
-            cup.x += (mouse.x - cup.x) * LAG;
-            cup.y += (mouse.y - cup.y) * LAG;
-
-            const t = Math.min(1, Math.hypot(mouse.x - cup.x, mouse.y - cup.y) / FAR);
-            cup.s += (MAX + (MIN - MAX) * t - cup.s) * 0.1;
-
-            gsap.set(coffee, { x: cup.x, y: cup.y, scale: cup.s });
-        });
-
-        addEventListener('pointerdown', e => {
-            const onCup = Math.hypot(e.clientX - cup.x, e.clientY - cup.y) < Math.max(40, 75 * cup.s);
-            if (onCup) gsap.to(img, { scale: POP, duration: 0.8, ease: 'elastic.out(1, 0.3)', overwrite: 'auto' });
-        });
-
-        addEventListener('pointerup', () => gsap.to(img, { scale: 0.7, duration: 0.3, overwrite: 'auto' }));
-    </script>
+          </article>
+        </section>
+        <section id="experience">
+          <h3>Experience</h3>
+          <details>
+            <summary>
+              <span class="meta">Jul 2026 · Remote, USA</span>
+              <span class="role">User Operations Intern <em>at Sonilo</em></span>
+              <span>I automated asset downloads in Python and cut redundant creator data by about 80%.</span>
+            </summary>
+            <p>I built a pipeline that requested assets through an API, filtered them by category and produced CSV manifests. I checked over 2,000 creator records using SQL and Excel, then removed duplicates. I also presented content research and recommendations to clients.</p>
+          </details>
+          <details>
+            <summary>
+              <span class="meta">Jun 2026 – present · Sheffield</span>
+              <span class="role">Secretary <em>at the Computer Science Society</em></span>
+              <span>I lead logistics for HackSheffield 11, bringing together more than 200 participants.</span>
+            </summary>
+            <p>I plan the schedule and run of show and have prepared more than ten risk assessments. I work with a committee of over 15 people to organise weekly events for 450+ members and reach out to potential sponsors.</p>
+          </details>
+          <details>
+            <summary>
+              <span class="meta">Oct 2025 – Oct 2026 · Sheffield</span>
+              <span class="role">Marketing Promoter <em>at HungryPanda</em></span>
+              <span>My recommendations helped the field team improve efficiency by 30%.</span>
+            </summary>
+            <p>I watched how new customers navigated the app, identified where they got stuck and reported technical issues. I used those observations to suggest changes to the team’s workflows.</p>
+          </details>
+          <details>
+            <summary>
+              <span class="meta">Sep 2024 – Aug 2025</span>
+              <span class="role">Computer Engineering Assistant <em>at Computer City</em></span>
+              <span>I configured Linux and Windows on around 300 devices and diagnosed hardware faults on over 100 machines.</span>
+            </summary>
+            <p>I set up drivers and storage partitions, replaced faulty CPUs and motherboards, and helped plan Huawei and Migoo Wi-Fi installations by checking signal coverage.</p>
+          </details>
+          <details>
+            <summary>
+              <span class="meta">Jul – Aug 2024</span>
+              <span class="role">Digital Marketing Intern <em>at Acumen International College</em></span>
+              <span>I surveyed seven cohorts of over 20 students each to inform campaign research.</span>
+            </summary>
+            <p>I analysed student behaviour and more than ten media databases, then presented the results through visualisations in Canva.</p>
+          </details>
+        </section>
+      </div>
+      <nav class="folio-nav" aria-label="Switch portfolio section">
+        <button data-view="all">Quick View</button>
+        <button data-view="projects">Projects</button>
+        <button data-view="experience">Experience</button>
+      </nav>
+    </dialog>
+  </main>
 </body>
 </html>
