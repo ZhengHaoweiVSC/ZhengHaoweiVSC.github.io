@@ -83,6 +83,17 @@ const Quays = (() => {
   ];
   const buoy = [['buoy',0,-.24,0,.77]];
   const marker = [['buoy-flag',0,-.23,0,.68,1.46]];
-  return {works, tower, shore, reef, buoy, marker};
+  const mill = [
+    ['building-mill',0,-.46,-.64,9.4,.43],
+    [dock,1.75,-.15,3.66,1,.45],
+    [dock,2.78,-.15,5.88,1,.45],
+    ['barrel',3.5,.78,5.74,.69],
+    ['crate',2.1,.78,6.09,.74,.32],
+    [flag,3.28,.77,4.24,.95,-.2],
+    ['rocks-a',-3.17,-.29,2.72,.57,.2],
+    ['rock_largeA',-1.7,-.11,4.14,1.79,.22],
+    ['rocks-b',4.15,-.34,.22,.39]
+  ];
+  return {works, tower, shore, reef, mill, buoy, marker};
 })();
 
