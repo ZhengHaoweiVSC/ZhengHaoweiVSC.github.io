@@ -1,6 +1,10 @@
 (() => {
   const $ = selector => document.querySelector(selector);
   const dialog = $('#folio');
+  const heading = $('#heading');
+  const pages = $('.pages');
+  const sections = dialog.querySelectorAll('section');
+  const tabs = dialog.querySelectorAll('button[data-view]');
   // Keep the readable HTML portfolio when interactive APIs are unavailable.
   if (!dialog.showModal || typeof kenney==='undefined' ||
       typeof createHarbour==='undefined' || !$('#sea').getContext('2d')) return;
@@ -10,33 +14,34 @@
   try {
     harbour = createHarbour($('#sea'), message=>{ $('#near').textContent = message; });
   } catch (error) {
-    console.error('Could not load Paper Harbour', error);
+    console.error('Could not load Boatfolio', error);
     document.body.classList.remove('playing');
     dialog.setAttribute('open','');
     return;
   }
 
   function read(view) {
+    if(view==='log' && harbour.near()!=='log') return;
     if(!dialog.open) {
       harbour.pause();
       origin = document.activeElement;
       dialog.showModal();
     }
     const all = view==='all';
-    $('#heading').textContent = all ? 'Quick View' : $('#'+view+' h3').textContent;
-    $('.intro').hidden = !all;
-    for(const section of dialog.querySelectorAll('section')){
-      section.hidden = !all && view!==section.id;
+    heading.textContent = all ? 'Quick View' : $('#'+view+' h3').textContent;
+    dialog.dataset.view = view;
+    for(const section of sections){
+      section.hidden = all ? section.id==='log' : view!==section.id;
       section.querySelector('h3').hidden = !all;
     }
-    for(const link of dialog.querySelectorAll('[data-view]')) {
+    for(const link of tabs) {
       if(link.dataset.view===view) link.setAttribute('aria-current','page');
       else link.removeAttribute('aria-current');
     }
-    $('.pages').scrollTop = 0;
-    $('#heading').focus({preventScroll:true});
+    pages.scrollTop = 0;
+    heading.focus({preventScroll:true});
   }
-  for(const button of document.querySelectorAll('[data-view]')){
+  for(const button of document.querySelectorAll('button[data-view]')){
     button.addEventListener('click',()=>read(button.dataset.view));
   }
   $('#quick').addEventListener('click',()=>read('all'));
@@ -57,7 +62,7 @@
     const down = e.type==='keydown';
     if(dialog.open || (down && (e.ctrlKey || e.altKey || e.metaKey || e.isComposing))) return;
     const key = e.key.toLowerCase();
-    if(keys[key]){
+    if(Object.hasOwn(keys,key)){
       e.preventDefault();
       harbour.move(keys[key],down);
     } else if(down && !e.repeat && (key==='escape' || (key==='e' && harbour.near()))) {

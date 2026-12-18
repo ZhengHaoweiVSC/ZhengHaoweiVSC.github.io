@@ -3,6 +3,7 @@ function createHarbour(canvas, announce) {
   const {render, tilt} = Harbour3D;
   const works = document.querySelector('#works');
   const tower = document.querySelector('#tower');
+  const mill = document.querySelector('#mill');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const coarse = matchMedia('(pointer: coarse)');
   const sprites = {};
@@ -15,10 +16,14 @@ function createHarbour(canvas, announce) {
   const coast = document.createElement('canvas');
   water.setAttribute('aria-hidden','true');
   coast.setAttribute('aria-hidden','true');
-  canvas.before(water, coast);
+  canvas.before(water);
+  canvas.after(coast);
   coast.className = 'shoreline';
   water.className = 'ocean';
-  let width, height, unit, density, portrait, small, pad, shoreTop, shoreBottom;
+  let width, height, unit, density, portrait, shoreTop, shoreBottom;
+  let sea, home, hullRadius, mapWidth, mapHeight, windmill;
+  let drift, tileSize;
+  const foam = new Map();
   let places, islands, target, nearest = null, frameId, last = 0, time = 0;
   let running = false, active = false, ship, lastAngle, lastWake = 0;
 
@@ -56,36 +61,48 @@ function createHarbour(canvas, announce) {
   }
 
   function seaChart() {
-    water.width = (width+2*pad)*density;
-    water.height = (height+2*pad)*density;
-    Object.assign(water.style, {width:width+2*pad+'px',height:height+2*pad+'px',left:-pad+'px',top:-pad+'px'});
+    water.width = width*density;
+    water.height = height*density;
     const c = water.getContext('2d');
     c.scale(density,density);
-    c.translate(pad,pad);
     const fill = c.createLinearGradient(0,0,width*.35,height);
     fill.addColorStop(0,'#33849e');
     fill.addColorStop(.53,'#1b6395');
     fill.addColorStop(1,'#154b80');
     c.fillStyle = fill;
-    c.fillRect(-pad,-pad,width+2*pad,height+2*pad);
+    c.fillRect(0,0,width,height);
+    // A seamless transparent tile scrolls over the fixed water colour.
+    const tile = document.createElement('canvas');
+    tileSize = Math.ceil(16*unit);
+    tile.width = tile.height = Math.round(tileSize*density);
+    const ink = tile.getContext('2d');
+    ink.scale(tile.width/tileSize,tile.width/tileSize);
     const rand = randomSequence(385);
     // Short, broken strokes follow the current, like lines in an engraving.
-    for(let i=0;i<width*height/1080;i++){
-      const x = rand()*(width+2*pad)-pad;
-      const y = rand()*(height+2*pad)-pad;
+    for(let i=0;i<260;i++) {
+      const x=rand()*tileSize, y=rand()*tileSize;
       const len = (.09+rand()**3*1.35)*unit, bright = rand();
-      c.beginPath();
-      c.moveTo(x,y);
-      c.bezierCurveTo(x+len*.22,y-len*.12,x+len*.55,y+len*.035,x+len,y-len*.11);
-      c.lineWidth = .55+rand()*1.45;
-      c.strokeStyle = bright>.95 ? '#fffbe080' : bright>.38 ? '#a6f1ee40' : '#0c436739';
-      c.stroke();
+      ink.lineWidth = .55+rand()*1.45;
+      ink.strokeStyle = bright>.95 ? '#fffbe080' : bright>.38 ? '#a6f1ee40' : '#0c436739';
+      for (const u of [x,x-tileSize]) for (const v of [y,y+tileSize,y-tileSize]) {
+        ink.beginPath();
+        ink.moveTo(u,v);
+        ink.bezierCurveTo(u+len*.22,v-len*.12,u+len*.55,v+len*.035,u+len,v-len*.11);
+        ink.stroke();
+      }
     }
-    for(const p of places){
-      c.save();
-      c.translate(p.x,p.y);
-      c.scale(p.scale,p.scale);
-      const r = p.radius;
+    drift = ctx.createPattern(tile,'repeat');
+    tileSize = tile.width/density;
+  }
+
+  function shoal(r) {
+    if (!foam.has(r)) {
+      const image = document.createElement('canvas');
+      image.width=512;
+      image.height=320;
+      const c=image.getContext('2d');
+      c.translate(256,160);
+      c.scale(182/r,182/r);
       const sea = c.createRadialGradient(0,0,.1*r,0,0,r*1.31);
       sea.addColorStop(0,'#72f5d8');
       sea.addColorStop(.65,'#51c8c698');
@@ -104,8 +121,9 @@ function createHarbour(canvas, announce) {
         ring(c,0,0,r*(.84+j*.062),r*(.45+j*.04),
           j%2 ? '#b3fbf499' : '#fff2d888',.02+j*.006,[.4,.1,1.2,.24,.1,.7,.42,1.4],j*1.4);
       }
-      c.restore();
+      foam.set(r,image);
     }
+    return foam.get(r);
   }
 
   function paperEdges() {
@@ -138,7 +156,8 @@ function createHarbour(canvas, announce) {
   }
 
   function layout() {
-    const oldX = boat.x/width, oldY = boat.y/height;
+    const oldX = home && (boat.x-home.x)/mapWidth;
+    const oldY = home && (boat.y-home.y)/mapHeight;
     const rotated = portrait !== (canvas.clientWidth/canvas.clientHeight<.94);
     width = canvas.clientWidth;
     height = canvas.clientHeight;
@@ -147,9 +166,12 @@ function createHarbour(canvas, announce) {
     canvas.width = width*density;
     canvas.height = height*density;
     portrait = width/height < .94;
-    small = height <= 530;
+    const small = height <= 530;
     unit = portrait ? Math.min(width/17.8,height/36) : Math.min(width/39,height/21.5);
-    pad = Math.ceil(unit*1.75);
+    home = {x:width*.506,y:height*(portrait ? .552 : .584)};
+    hullRadius = unit*(portrait ? .89 : 1.04);
+    mapWidth = Math.max(width*2.8,unit*97);
+    mapHeight = Math.max(height*2.8,unit*78);
     const text = document.querySelector('.identity').getBoundingClientRect();
     const nav = document.querySelector('.mast nav').getBoundingClientRect();
     const keys = document.querySelector('.legend').getBoundingClientRect();
@@ -170,29 +192,61 @@ function createHarbour(canvas, announce) {
       const room = p.y - (p.sign===works ? low : high) + (portrait ? 0 : 2);
       p.scale = Math.min(p.scale, Math.max(unit*.61,room/top));
     }
+    const millY = -Math.max(height*.39,unit*12);
+    windmill = place('mill',.506,millY/height,5.7,portrait ? .98 : .84,mill);
+    islands.push(windmill);
     places = [...islands];
+    const add = (name,x,y,radius,size) => places.push({name,x,y,radius,scale:unit*size});
+    const mark = (x,y,flag=false) => places.push({
+      name:flag?'marker':'buoy',x,y,scale:unit*.93,buoy:true
+    });
     if(!portrait) {
       places.push(place('shore',.945,1.012,6.3,1.1));
-      if(height>450) places.push(place('reef',.448,.29,2.56,.60));
+      if(height>450) places.push(place('reef',.409,.29,2.56,.60));
+      mark(width*.30,height*.36,true);
+      mark(width*.644,height*.735);
+      mark(width*.88,height*.713,true);
+    } else {
+      places.push(place('reef',.975,.84,2.56,.86));
+      mark(width*.15,height*.344,true);
+      mark(width*.825,height*.67);
     }
-    else places.push(place('reef',.975,.84,2.56,.86));
-    places.sort((a,b)=>a.y-b.y);
-    for(const p of islands) p.signWidth = p.sign.offsetWidth;
-    const factor = Math.min(2,Math.max(1.28,density));
-    for(const [key,items] of Object.entries(Quays)) {
-      const pixels = Math.ceil(clamp(unit*factor,32,74));
-      if (!['buoy','marker'].includes(key) && !places.some(p => p.name===key)) continue;
-      if (!sprites[key] || Math.abs(sprites[key].pixels-pixels)>9) {
-        sprites[key] = {...render(items,pixels),pixels};
+    // The gaps between these pairs of flags lead north to the windmill.
+    for (const y of [millY*.08,millY*.41]) {
+      for (const side of [-1,1]) mark(home.x+side*3.5*unit,y,true);
+    }
+    // Outer islands and navigation marks, spaced away from the home quays.
+    const across = mapWidth*.335, down = mapHeight*.345;
+    for (const side of [-1,1]) {
+      const x = home.x+side*across;
+      add('reef',x,home.y-unit*3,2.56,1.1);
+      add('shore',x,home.y-down*.72,6.3,.91);
+      add('reef',x,home.y+down,2.56,.95);
+      add('reef',home.x+side*across*.51,millY-unit*3,2.56,.84);
+      mark(x-side*unit*4,home.y+unit*5,true);
+      mark(home.x+side*across*.45,home.y+down);
+    }
+    add('shore',home.x-unit*3,home.y+down,6.3,.98);
+    mark(home.x+unit*1.7,home.y+down*.52);
+    sea = SeaRoutes.chart(places,unit,mapWidth,mapHeight,hullRadius);
+    for(const p of islands) {
+      p.sign.hidden = false;
+      p.signWidth = p.sign.offsetWidth;
+    }
+    const pixels = Math.ceil(clamp(unit*Math.max(1.28,density),32,74));
+    for (const name of new Set(places.map(p=>p.name))) {
+      if (!sprites[name] || Math.abs(sprites[name].pixels-pixels)>9) {
+        sprites[name] = {...render(Quays[name],pixels),pixels};
       }
     }
     paperEdges();
     seaChart();
     reset();
     if(!rotated && Number.isFinite(oldX) && Number.isFinite(oldY)) {
-      boat.x = oldX*width;
-      boat.y = oldY*height;
-      if(blocked(boat.x,boat.y)) reset();
+      boat.x = home.x+oldX*mapWidth;
+      boat.y = home.y+oldY*mapHeight;
+      if(places.some(p=>sea.closest(p,boat.x,boat.y).distance<hullRadius)) reset();
+      follow(1);
     }
     draw();
   }
@@ -203,35 +257,31 @@ function createHarbour(canvas, announce) {
     trail.length = 0;
     held.clear();
     camera.x = camera.y = 0;
-    Object.assign(boat,{x:width*.506,y:height*(portrait ? .552 : .584),vx:0,vy:0,angle:2.04});
+    Object.assign(boat,{...home,vx:0,vy:0,angle:2.04});
     schedule();
   }
 
-  // Signed clearance in local units. The prompt and the physical boundary must
-  // use the same pier geometry, even on tall screens with rescaled islands.
-  function clearance(p,x,y) {
-    const dx = (x-p.x)/p.scale, dy = (y-p.y)/p.scale;
-    const shore = Math.hypot(dx,dy*1.42) - p.radius - (p.sign ? .85 : .36);
-    if (p.sign===tower) return Math.min(shore, Math.hypot(dx-5.8,dy-.28)-3.74);
-    if (p.sign===works) return Math.min(shore, Math.hypot(dx+5.1,dy-2.7)-3.55);
-    return shore;
-  }
-
-  function blocked(x,y) {
-    return x<1.15*unit || x>width-unit*1.15 ||
-      y<Math.max(shoreTop(x)+unit*3.8,unit*4.2) || y>Math.min(height-unit*1.2,shoreBottom(x)-unit) ||
-      places.some(p => clearance(p,x,y) < 0);
+  function follow(amount) {
+    // Keep the boat in the same part of the viewport while the world scrolls.
+    // With reduced motion, follow exactly, without inertial camera movement.
+    camera.x += (home.x-boat.x-camera.x)*amount;
+    // Frame the mill just above the bow as it comes into view.
+    const log=sea.relative(windmill,boat.x,boat.y);
+    const approach=Math.max(0,1-Math.hypot(log.x,log.y+3*unit)/(10*unit));
+    const lookAhead = portrait || reduced.matches ? 0 : unit*1.45*approach;
+    camera.y += (home.y+lookAhead-boat.y-camera.y)*amount;
   }
 
   function guide(x,y) {
-    const port = islands.find(p => clearance(p,x,y) < 1.55) || null;
+    const port = islands.find(p =>
+      sea.closest(p,x,y).distance < hullRadius+1.65*unit) || null;
     if(nearest !== port) {
       nearest = port;
       for(const p of islands){
         p.sign.classList.toggle('near',port===p);
         p.sign.querySelector('span').textContent = port===p && !coarse.matches ? 'E' : '↗';
       }
-      announce(port ? 'Press E to open '+port.sign.dataset.view : '');
+      announce(port ? 'Press E to open '+(port.sign===mill?'the ship log':port.sign.dataset.view) : '');
     }
   }
 
@@ -248,13 +298,22 @@ function createHarbour(canvas, announce) {
     const damp = reduced.matches ? 1 : 1-Math.exp(-12*dt);
     boat.vx += (dx/(distance||1)*speed-boat.vx)*damp;
     boat.vy += (dy/(distance||1)*speed-boat.vy)*damp;
-    const x = boat.x + boat.vx*dt, y = boat.y + boat.vy*dt;
-    if(!blocked(x,boat.y)) boat.x = x; else boat.vx = 0;
-    if(!blocked(boat.x,y)) boat.y = y; else boat.vy = 0;
-    const moving = Math.hypot(boat.vx,boat.vy) > unit*.06;
-    if(!moving && target) target = null;
+    const oldX=boat.x, oldY=boat.y;
+    sea.move(boat,boat.vx*dt,boat.vy*dt);
+    const progress = Math.hypot(boat.x-oldX,boat.y-oldY);
+    const moving = progress > unit*.06*dt;
+    if (target) {
+      const remaining = Math.hypot(target.x-boat.x,target.y-boat.y);
+      target.stalled = remaining >= distance-unit*.0008 ? target.stalled+dt : 0;
+      const alongside = target.buoy &&
+        sea.closest(target.buoy,boat.x,boat.y).distance < hullRadius+.05*unit;
+      if (alongside || target.stalled>.25 || remaining<unit*.18) {
+        target=null;
+        boat.vx=boat.vy=0;
+      }
+    }
     if(moving) {
-      const angle = Math.atan2(boat.vx*tilt,boat.vy);
+      const angle = Math.atan2((boat.x-oldX)*tilt,boat.y-oldY);
       boat.angle += Math.atan2(Math.sin(angle-boat.angle),Math.cos(angle-boat.angle))*damp;
       if (!reduced.matches && time-lastWake>.047){
         lastWake = time;
@@ -262,11 +321,7 @@ function createHarbour(canvas, announce) {
       }
     }
     while (trail.length && time-trail[0].born>1.32) trail.shift();
-    const pan = reduced.matches ? 0 : .095;
-    camera.x += ((width*.506-boat.x)*pan-camera.x)*(1-Math.exp(-4*dt));
-    camera.y += ((height*(portrait ? .552 : .584)-boat.y)*pan-camera.y)*(1-Math.exp(-4*dt));
-    camera.x = clamp(camera.x,-pad+1,pad-1);
-    camera.y = clamp(camera.y,-pad+1,pad-1);
+    follow(reduced.matches ? 1 : 1-Math.exp(-7*dt));
     active = moving || held.size>0 || !!target;
   }
 
@@ -318,43 +373,84 @@ function createHarbour(canvas, announce) {
   }
 
   function buoy(x,y,marked) {
-    x *= width; y *= height;
+
     const size = unit*.93;
     ring(ctx,x,y,size*.78,size*.29,'#fff4d5cf',1.25,[size*.5,size*.1],time*7);
     ring(ctx,x,y,size*1.15,size*.49,'#91cfdd',1,[size*.39,size*.45],time*-6);
     paintMesh(sprites[marked?'marker':'buoy'],x,y+size*.052*Math.sin(time*2.3+x),size);
   }
 
+  function signAt(p,x,y) {
+    // Only reveal the log at its dock. Keep the two main signs attached
+    // to their landmarks, never pinned to the edge of the viewport.
+    const sx=x+(p===windmill ? -1 : .5)*p.scale;
+    let sy=y+(p.sign===works ? 2.28 : 2.72)*p.scale;
+    const bx=boat.x+camera.x, by=boat.y+camera.y;
+    const half=p.signWidth/2;
+    if(Math.abs(bx-sx)<half+1.6*unit && sy>by-4.6*unit && sy<by+1.8*unit) {
+      sy=by+2.2*unit;
+    }
+    const left=clamp(sx,half+12,width-half-12);
+    const top=shoreTop(left)+34, bottom=Math.min(height-36,shoreBottom(left)-34);
+    const visible = p===nearest || (p!==windmill && sx>0 && sx<width && sy>=top-25 && sy<=bottom+25);
+    p.sign.hidden=!visible;
+    if (visible) {
+      p.sign.style.left=left+'px';
+      p.sign.style.top=clamp(sy,top,bottom)+'px';
+    }
+  }
+
   function draw() {
     ctx.setTransform(density,0,0,density,0,0);
     ctx.clearRect(0,0,width,height);
     ctx.save();
-    ctx.translate(camera.x,camera.y);
-    water.style.transform = 'translate('+camera.x+'px,'+camera.y+'px)';
+    ctx.translate(camera.x%tileSize,camera.y%tileSize);
+    ctx.scale(1/density,1/density);
+    ctx.fillStyle=drift;
+    ctx.fillRect(-tileSize*density,-tileSize*density,(width+2*tileSize)*density,(height+2*tileSize)*density);
+    ctx.restore();
     for(let i=0;i<54;i++){
       const x = width*(i*79.087%53)/53, y = height*(i*14.652%55)/55;
       const flicker = (Math.sin(time*1.4+i*7.01)+1)/2;
       ctx.fillStyle = 'rgba(255,249,211,'+(.65*flicker)+')';
       ctx.fillRect(x+unit*flicker*.5,y,unit*(.06+.36*flicker),1.5);
     }
-    if(portrait){ buoy(.165,.344,true); buoy(.825,.67,false); }
-    else { buoy(.352,.36,true); buoy(.644,.735,false); buoy(.883,.713,true); }
     guide(boat.x,boat.y);
-    let painted = false;
+    const visible=[];
     for (const p of places) {
-      if(!painted && boat.y < p.y) {boatAndWake();painted=true;}
-      paintMesh(sprites[p.name],p.x,p.y,p.scale);
-      if(p.sign) {
-        const isFactory = p.sign===works;
-        const x = p.x+camera.x + (isFactory ? .45 : .55)*p.scale;
-        const shift = p===nearest && boat.y>p.y && Math.abs(boat.x-p.x)<p.scale*5.5 ? 2.6 : 0;
-        const y = p.y+camera.y + ((isFactory?2.28:2.72)-shift)*p.scale;
-        p.sign.style.left = clamp(x, width*.04+p.signWidth/2,width*.96-p.signWidth/2)+'px';
-        p.sign.style.top = y+'px';
+      const delta=sea.relative(p,boat.x,boat.y);
+      const x=boat.x+camera.x+delta.x, y=boat.y+camera.y+delta.y;
+      if(p.sign) signAt(p,x,y);
+      const margin=p.scale*(p.buoy?2:11);
+      if(x < -margin || x>width+margin || y < -margin || y>height+margin) continue;
+      if(!p.buoy) {
+        const scale=p.scale*p.radius/182;
+        ctx.drawImage(shoal(p.radius),x-256*scale,y-160*scale,512*scale,320*scale);
       }
+      visible.push({p,x,y,delta});
     }
-    if(!painted) boatAndWake();
-    ctx.restore();
+    // See the player through tall scenery while sailing behind it.
+    let painted=false;
+    const player=()=>{
+      ctx.save();
+      ctx.translate(camera.x,camera.y);
+      boatAndWake();
+      ctx.restore();
+      painted=true;
+    };
+    for (const {p,x,y,delta} of visible.sort((a,b)=>a.y-b.y)) {
+      if(!painted && delta.y>0) player();
+      if(p.buoy) {buoy(x,y,p.name==='marker');continue;}
+      const sprite=sprites[p.name];
+      const u=-delta.x/p.scale, v=-delta.y/p.scale;
+      if(painted && (sprite.covers(u,v) || sprite.covers(u,v-.8)
+          || sprite.covers(u-1,v) || sprite.covers(u+1,v))) {
+        ctx.globalAlpha=.45;
+      }
+      paintMesh(sprite,x,y,p.scale);
+      ctx.globalAlpha=1;
+    }
+    if(!painted) player();
   }
 
   function schedule() {
@@ -383,16 +479,24 @@ function createHarbour(canvas, announce) {
     if(e.button!==0 || !e.isPrimary) return;
     const x = e.clientX-camera.x, y = e.clientY-camera.y;
     if(e.clientY<shoreTop(e.clientX) || e.clientY>shoreBottom(e.clientX)) return;
-    const hit = islands.find(p=>Math.hypot(x-p.x,(y-p.y+p.scale*1.5)*1.27)<p.radius*p.scale);
+    const hit = islands.find(p=> {
+      if (p===windmill && p!==nearest) return false;
+      const d=sea.relative(p,x,y);
+      return sea.closest(p,x,y).distance<=0 ||
+        sprites[p.name].covers(-d.x/p.scale,-d.y/p.scale);
+    });
     if(hit) {hit.sign.click();return;}
-    target = {x,y};
+    // If a buoy itself was tapped, stop alongside it instead of circling its centre.
+    const buoy=places.find(p=>p.buoy && sea.closest(p,x,y).distance<hullRadius);
+    target = {x,y,stalled:0,buoy};
     schedule();
   });
   window.addEventListener('blur',stop);
   window.addEventListener('focus',schedule);
   document.addEventListener('visibilitychange',()=>document.hidden?stop():schedule());
   reduced.addEventListener('change',()=>{
-    camera.x = camera.y = time = 0;
+    time=0;
+    follow(1);
     trail.length = 0;
     schedule();
   });

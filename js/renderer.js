@@ -128,9 +128,16 @@ const Harbour3D = (() => {
     raster(group, view, sun, pixels);
     // Fine ink edge at depth breaks, independent of triangle boundaries.
     const gap = .16 + 2/scale;
+    // A small occupancy mask lets pointer input follow the painted silhouette.
+    const mask = castShadows ? new Uint8Array(64*64) : null;
     for (let i = width; i < depth.length-width; ++i) {
       const z = depth[i];
       if (z === -Infinity) continue;
+      if (mask) {
+        const col = Math.floor((i%width)*64/width);
+        const row = Math.floor(Math.floor(i/width)*64/height);
+        mask[row*64+col]=1;
+      }
       const edge = Math.min(depth[i-1], depth[i+1], depth[i-width], depth[i+width]);
       if (z - edge > gap) {
         pixels[i*4] *= .54;
@@ -139,9 +146,14 @@ const Harbour3D = (() => {
       }
     }
     ctx.putImageData(surface, 0, 0);
-    return {canvas, x:left/scale, y:top/scale, w:width/scale, h:height/scale};
+    function covers(x,y) {
+      const col=Math.floor((x*scale-left)*64/width);
+      const row=Math.floor((y*scale-top)*64/height);
+      return mask && col>=0 && col<64 && row>=0 && row<64 && mask[row*64+col];
+    }
+    return {canvas, x:left/scale, y:top/scale, w:width/scale, h:height/scale, covers};
   }
 
-  return {render, tilt};
+  return {render, tilt, vertices: object => batch([object]).points};
 })();
 
