@@ -16,7 +16,7 @@ Visit [localhost on port 8000](http://localhost:8000/). No package install, buil
 
 - Steer with WASD or the arrow keys. Press E when it appears on the nearest sign.
 - Click or tap the water to sail towards a point. A dock or island can stop the boat before it reaches that point.
-- Select the factory or tower to open its section immediately. Sail past the starting view to find another island. Its Ship’s Log appears only within docking range and is excluded from Quick View.
+- Select the factory or tower to open its section immediately. Sail past the starting view to find another island. The Ship’s Log sign appears as Windmill Island enters view. Click the sign or the island straight away, or sail closer to open the log with E. The log stays out of Quick View.
 - Escape opens Quick View from the water and closes an open panel. Return to port restores the starting view and both signs immediately. It clears the wake, held keys and pointer destination.
 - Without JavaScript, canvas or native dialog support, visitors can read the four projects and five roles directly in the HTML.
 
@@ -36,9 +36,9 @@ The chart repeats horizontally and vertically. Each frame uses the nearest copy 
 
 ### Signs
 
-`layout()` measures the three sign buttons together after a resize or font load. `signAt()` uses each rendered island’s projected bounds to determine when it enters the visible sea. Sailing back from the north reveals the factory chimneys before the dock. The sign appears at the water’s edge as soon as those bounds enter the frame, then follows the quay. The paper, instructions and Return to port button limit the available space. The windmill sign still requires docking range.
+`layout()` measures the three sign buttons together after a resize or font load. `signAt()` uses each rendered island’s projected bounds to determine when it enters the visible sea. Sailing back from the north reveals the factory chimneys before the dock. The sign appears at the water’s edge as soon as those bounds enter the frame, then follows the quay. The paper, instructions and Return to port button limit the available space. The same visibility rule applies to the tower and windmill. Only the E shortcut depends on docking range.
 
-The arrow and E share the same space. Position updates use an unanimated CSS translation and skip unchanged pixels. When the boat crosses a sign the sail shows through it. The sign stays clickable and fully opaque on hover or keyboard focus.
+The arrow and E share the same space. Position updates use an unanimated CSS translation and skip unchanged pixels. The signs stay opaque. When the sail approaches an edge, the sign steps sideways if there is room. On a direct approach the sign hops clear of the bow. The label returns to the dock on the first clear frame. Entering keyboard range lifts it by six pixels unless reduced motion is enabled.
 
 ### Buoys and collision
 
@@ -48,17 +48,19 @@ The collision solver skips distant land before checking individual edges. A clea
 
 ## Model and type credits
 
-All 23 meshes come from [Kenney](https://kenney.nl/assets) via the [CC0 asset mirror](https://github.com/shorepine/kenney/tree/3694c6879e487c108f55677be7dd2ca75b07cc3b/3d). The keys in `js/kenney.js` are the exact source filenames without `.glb`.
+The 23 scene meshes and one sign model come from [Kenney](https://kenney.nl/assets) via the [CC0 asset mirror](https://github.com/shorepine/kenney/tree/3694c6879e487c108f55677be7dd2ca75b07cc3b/3d). The keys in `js/kenney.js` are the exact source filenames without `.glb`.
 
 | Source folder | Meshes |
 | --- | --- |
 | [Watercraft](https://github.com/shorepine/kenney/tree/3694c6879e487c108f55677be7dd2ca75b07cc3b/3d/watercraft) | boat-sail-a, boat-tug-c, buoy, buoy-flag |
-| [Nature](https://github.com/shorepine/kenney/tree/3694c6879e487c108f55677be7dd2ca75b07cc3b/3d/nature) | tree_default, tree_pineRoundA, tree_oak, tree_pineSmallA, rock_largeA, rock_largeB, rock_largeD, rock_smallA, platform_grass |
+| [Nature](https://github.com/shorepine/kenney/tree/3694c6879e487c108f55677be7dd2ca75b07cc3b/3d/nature) | tree_default, tree_pineRoundA, tree_oak, tree_pineSmallA, rock_largeA, rock_largeB, rock_largeD, rock_smallA, platform_grass, [sign](https://github.com/shorepine/kenney/blob/3694c6879e487c108f55677be7dd2ca75b07cc3b/3d/nature/sign.glb) |
 | [Pirate](https://github.com/shorepine/kenney/tree/3694c6879e487c108f55677be7dd2ca75b07cc3b/3d/pirate) | structure-platform-dock, crate, barrel, flag-high-pennant, tower-complete-large, rocks-a, rocks-b |
 | [City Industrial](https://github.com/shorepine/kenney/tree/3694c6879e487c108f55677be7dd2ca75b07cc3b/3d/city-industrial) | building-m, building-i |
 | [Hexagon](https://github.com/shorepine/kenney/tree/3694c6879e487c108f55677be7dd2ca75b07cc3b/3d/hexagon) | building-mill |
 
-The GLBs were flattened to bottom-centred positions with duplicate points removed and colours remapped to a harbour palette. Each entry contains base64-encoded little-endian signed 16-bit XYZ coordinates at 2,000 units per metre, a second array of 16-bit triangle indices in groups of four (three vertices and one palette index), and a list of sRGB hex colours. The mesh coordinates and face connectivity come from the published assets.
+The wooden buttons use the visible faces of Kenney’s Nature sign. I projected the front, top, side and post from the GLB into SVG, widened the inset for text and shortened the post. The colours match the dock timbers. The inline definitions in `index.html` provide the freestanding sign, the board used by Quick View and Return to port, and a square version for the compact controls. They scale with the browser and share the same button text and keyboard controls. No model download or per-frame mesh rendering is needed for the signs.
+
+The 23 scene GLBs were flattened to bottom-centred positions with duplicate points removed and colours remapped to a harbour palette. Each entry contains base64-encoded little-endian signed 16-bit XYZ coordinates at 2,000 units per metre, a second array of 16-bit triangle indices in groups of four (three vertices and one palette index), and a list of sRGB hex colours. The mesh coordinates and face connectivity come from the published assets.
 
 [IM Fell English](https://github.com/google/fonts/tree/main/ofl/imfellenglish) and [DM Sans](https://github.com/google/fonts/tree/main/ofl/dmsans) are locally subsetted WOFF fonts. Their SIL Open Font Licences are in [fell-license.txt](assets/fell-license.txt) and [sans-license.txt](assets/sans-license.txt).
 
@@ -80,7 +82,7 @@ The reference repositories informed the design and review process. None is a run
 - The paper follows the measured profile, navigation and instructions. A narrow phone puts the bio below the name and controls. The factory moves down slightly on short portrait screens. Keep the text visible when changing either margin.
 - Add a role as a `details` element in `#experience`. Use the CV for the bullets. Opening a role hides its short summary. Add projects as `article` elements in `#projects` with verified source links and local image dimensions. Both sections share their markup with Quick View.
 - The windmill opens `#log` with the story behind the site, five model sources and sailing notes. Keep technical setup and rendering details in this README. Keep sign IDs and section IDs in sync with the controls.
-- Change the shared cache version in `index.html` when updating CSS or JavaScript. The current suffix is `?v=boat4`.
+- Change the shared cache version in `index.html` when updating CSS or JavaScript. The current suffix is `?v=boat5`.
 
 ## Automated checks
 
@@ -91,9 +93,9 @@ node --test tests/*.test.cjs
 ```
 
 - `tests/navigation.test.cjs` uses the real meshes and collision solver. It covers the passage behind Experience, both buoy types from 32 headings and crossing chart boundaries.
-- `tests/harbour.test.cjs` runs the animation loop with a simulated viewport, fixed sprite bounds and an empty sea. It checks the first frame of the returning factory, immediate reset and matching buoy heights when steering in opposite directions with reduced motion on and off.
+- `tests/harbour.test.cjs` runs the animation loop with a simulated viewport, fixed sprite bounds and an empty sea. It checks the first frame of the returning factory, early discovery of the windmill, sign clearance, immediate reset and matching buoy heights when steering in opposite directions with reduced motion on and off.
 
-To check the optional discovery, sail north between the paired flags. On portrait screens, bear left around the factory first. Check that the windmill sign appears near its dock, E opens the log, Escape closes it and Quick View still contains only Projects and Experience.
+To check the optional discovery, sail north between the paired flags. On portrait screens, bear left around the factory first. Open the sign before reaching the dock. Close it with Escape, sail closer and open it with E. Quick View should still contain only Projects and Experience.
 
 ## Review before release
 

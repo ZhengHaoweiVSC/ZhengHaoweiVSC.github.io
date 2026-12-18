@@ -73,11 +73,53 @@ test('Experience returns on the first frame of the factory, before its quay',()=
     if(image('works')?.y<768){
       assert.equal(sign.hidden,false);
       assert.ok(parseFloat(sign.style.translate.split(' ')[1])<710);
-      assert.ok(element('#mill').hidden);
       return;
     }
   }
   assert.fail('Factory never returned');
+});
+
+test('Ship’s Log appears offshore before docking and leaves with the island',()=>{
+  for(const reduced of [false,true]){
+    const {harbour,advance,element,image}=voyage(reduced);
+    const log=element('#mill');
+    assert.ok(log.hidden);
+    harbour.move('w',true);
+    let seen=false;
+    for(let i=0;i<310;i++){
+      advance();
+      const mill=image('mill');
+      if(!seen && mill && !log.hidden){
+        assert.equal(harbour.near(),undefined);
+        assert.ok(mill.y<0,'the dock should enter before the top of the mill');
+        assert.ok(log.style.translate);
+        seen=true;
+      }
+    }
+    assert.ok(seen);
+    assert.ok(log.hidden);
+  }
+});
+
+test('a sign steps clear of the hull and returns to the dock without a delay',()=>{
+  const {harbour,advance,element}=voyage(true);
+  const sign=element('#works');
+  const home=sign.style.translate;
+  let crossed=false;
+  for(const key of ['d','a']){
+    harbour.move(key,true);
+    for(let i=0;i<96;i++){
+      advance();
+      const [x,y]=sign.style.translate.split(' ').map(parseFloat);
+      if(Math.abs(x-691)<110){
+        assert.ok(y>510,'sign must clear the bow and stay readable');
+        crossed=true;
+      }
+    }
+    harbour.move(key,false);
+  }
+  assert.ok(crossed);
+  assert.equal(sign.style.translate,home);
 });
 
 test('Return to port resets both signs synchronously',()=>{
