@@ -37,8 +37,15 @@ h1{font-size:clamp(38px,min(4.8vw,7.8vh),92px);line-height:1}
 .identity p,#bio{text-wrap:balance}
 .identity p{max-width:41em;margin-top:4px;font-size:clamp(14px,min(1.2vw,2.1vh),19px);line-height:1.3;font-weight:550}
 .action,.github,.reset,.close,.folio-nav button{min-height:44px;justify-content:center;gap:9px}
-.action,.sign,.reset{background:var(--paper);border:2px solid var(--ink);border-radius:5px;box-shadow:3px 4px 0 var(--ink);transition:box-shadow .17s ease,background .17s,color .17s}
-.action{background:var(--ink);color:var(--paper);padding:10px 19px;gap:14px;box-shadow:3px 4px 0 #ae623b}
+/* Kenney's timber frame. The post extends outside the button's hit area. */
+.timber-art{position:absolute;width:0;height:0;overflow:hidden}
+.action,.sign,.reset,.close{--face:var(--paper);position:relative;isolation:isolate}
+.board{
+  position:absolute;inset:0;z-index:-1;width:100%;height:100%;overflow:visible;
+  pointer-events:none;color:var(--face);stroke:none;stroke-linejoin:miter;
+  filter:drop-shadow(1px 3px 0 #13273452)
+}
+.action{--face:var(--ink);color:var(--paper);padding:14px 26px 10px 20px;gap:12px}
 .github{text-decoration:none}
 .github svg{width:24px;height:24px}
 #world,#quick,.close,.folio-nav{display:none}
@@ -51,27 +58,33 @@ body:not(.playing) .mast{flex-wrap:wrap}
 #sea{touch-action:none;cursor:crosshair}
 .shoreline{pointer-events:none}
 .paper{pointer-events:none;background:var(--grain);opacity:.11}
-.sign{position:absolute;left:0;top:0;transform:translate(-50%,-50%) rotate(var(--angle));font-size:clamp(25px,2.5vw,50px);padding:.22em .52em .24em;gap:.43em;white-space:nowrap}
+.sign{
+  position:absolute;left:0;top:0;transform:translate(-50%,-50%) rotate(var(--angle));
+  font-size:clamp(24px,2.35vw,46px);padding:.54em .96em .34em .7em;
+  gap:.32em;white-space:nowrap
+}
 #works{--angle:-3deg}
 #tower{--angle:3deg}
 #mill{--angle:-2deg}
-.sign:after{content:"";position:absolute;left:11%;right:9%;height:10px;top:calc(100% + 5px);border-inline:6px solid var(--ink);pointer-events:none}
-.sign span{display:grid;place-items:center;font:600 .65em/1 DM,sans-serif;width:1.35em;height:1.35em;letter-spacing:0;color:var(--red)}
-.sign.near{background:#ffe08b}
-.sign.crossing:not(:hover,:focus-visible){opacity:.7}
-.sign.near span{color:var(--paper);background:var(--ink);border-radius:3px}
+.sign span{
+  display:grid;place-items:center;font:700 .59em/1 DM,sans-serif;
+  width:1.35em;height:1.35em;letter-spacing:0;color:var(--red)
+}
+.sign.near{--face:#ffe194}
+.sign.near span{color:var(--paper);background:var(--ink)}
 .legend,.reset{position:absolute;bottom:max(clamp(12px,1.8vh,26px),env(safe-area-inset-bottom))}
 .legend{left:var(--gutter);pointer-events:none}
 .keys{font-size:clamp(16px,1.36vw,22px);gap:1em}
 .keys span{display:flex;align-items:center;font:italic 1.12em/1 var(--serif)}
 .keys span+span{border-left:1px solid var(--ink);padding-left:1em}
-kbd{font:650 .76em/1 DM,sans-serif;border:1.5px solid;padding:.32em .35em;border-radius:4px;min-width:1.8em;text-align:center;box-shadow:0 1.5px 0 currentColor;margin-right:.24em}
+kbd{font:650 .76em/1 DM,sans-serif;border:1.5px solid;padding:.32em .35em;min-width:1.8em;text-align:center;box-shadow:0 1.5px 0 currentColor;margin-right:.24em}
 kbd:last-of-type{margin-right:.58em}
 .legend p{margin-top:5px;font-size:clamp(14px,1.1vw,19px)}
 .touch{display:none}
-.reset{right:var(--gutter);padding:0 15px;font-size:15px;font-weight:650}
+.reset{right:var(--gutter);padding:10px 24px 6px 17px;font-size:15px;font-weight:650}
 @media(hover:hover){
-  .action:hover,.sign:hover,.reset:hover{box-shadow:4px 7px 0 var(--ink);background:#ffe1a4;color:var(--ink)}
+  .action:hover,.sign:hover,.reset:hover{--face:#ffe194;color:var(--ink)}
+  .action:hover .board,.sign:hover .board,.reset:hover .board{filter:drop-shadow(2px 4px 0 #13273482)}
   a:hover,.folio-nav button:hover,.close:hover,summary:hover .role{color:var(--red)}
 }
 button:not(.sign):active{translate:0 1px}
@@ -97,7 +110,6 @@ dialog[open] { display: flex; flex-direction: column }
   max-height: none;
   overflow: hidden;
   border: 2px solid var(--ink);
-  border-radius: 8px;
   box-shadow: 5px 6px 0 var(--ink), 0 20px 70px #00152659;
   background-image: var(--grain-light);
 }
@@ -115,9 +127,10 @@ dialog::backdrop { background: #071b30bb; backdrop-filter: blur(5px) }
 .byline p:first-child { font: 400 34px/1 var(--serif); letter-spacing: -.02em }
 .byline p:last-child { color: #e2ecf3; margin-top: 5px; font-size: 15px; line-height: 1.3 }
 .toolbar .github { padding-inline: 6px }
-.toolbar .github:hover,.toolbar .close:hover { color: #ffbc82 }
-.close { width: 44px; border: 1px solid #b8c4ce; border-radius: 50%; flex: none }
-.close svg { width: 22px; height: 22px }
+.toolbar .github:hover { color: #ffbc82 }
+.close { width: 44px; padding: 4px 4px 0 0; flex: none; color: var(--ink) }
+.close svg:not(.board) { width: 22px; height: 22px }
+.close:hover { --face: #ffe194 }
 .folio-nav {
   gap: clamp(20px,3.4vw,46px);
   font-weight: 650;
@@ -294,12 +307,17 @@ body:not(.playing) .pages { overflow: visible }
   .mouse{display:none}
   .touch{display:block}
 }
+.reset .compact{display:none}
+@media(max-width:800px),(max-height:530px){
+  .reset{width:44px;padding:4px 4px 0 0}
+  .reset .board:not(.compact),.reset span{display:none}
+  .reset .compact{display:block}
+}
 @media(max-width:800px){
   .github{width:44px}
-  .github span,.reset span{display:none}
-  .reset{width:44px;padding:0}
+  .github span{display:none}
   .mast nav{gap:6px}
-  .action{font-size:14px;padding-inline:13px;gap:9px}
+  .action{font-size:14px;padding:12px 19px 8px 15px;gap:9px}
 }
 @media(max-width:620px) and (orientation:portrait),(max-width:500px){
   :root{--gutter:4vw}
@@ -307,11 +325,10 @@ body:not(.playing) .pages { overflow: visible }
   .mast nav{position:absolute;top:max(12px,env(safe-area-inset-top));right:var(--gutter);gap:3px}
   h1{font-size:clamp(22px,calc(14vw - 22px),48px);line-height:max(44px,1em)}
   .identity p{font-size:clamp(13px,3.5vw,15px);margin-top:2px}
-  .action{padding:6px 8px;box-shadow:2px 3px #ae623b}
-  .action svg{display:none}
+  .action{padding:8px 14px 4px 10px}
+  .action svg:not(.board){display:none}
   .mast .github{width:38px}
-  .sign{font-size:clamp(22px,6vw,30px);border-width:1.6px;min-height:44px}
-  .sign:after{height:6px}
+  .sign{font-size:clamp(21px,5.7vw,30px);min-height:44px}
   .legend{max-width:70%;min-height:44px;display:flex;align-items:center}
   .legend p{font-size:14px;text-wrap:balance}
 }
@@ -320,15 +337,15 @@ body:not(.playing) .pages { overflow: visible }
   .mast nav{top:max(7px,env(safe-area-inset-top))}
   h1{font-size:min(clamp(25px,6.8vh,36px),7vw)}
   .identity p{font-size:13px;line-height:1.2;margin-top:1px}
-  .action svg,.reset span,.sign:after{display:none}
-  .action,.reset{font-size:14px;padding:4px 10px}
+  .action svg:not(.board){display:none}
+  .action{font-size:14px;padding:8px 14px 4px 10px}
   .legend{max-width:72%;min-height:0}
   .sign{font-size:21px;min-height:42px}
   .legend,.reset{bottom:max(9px,env(safe-area-inset-bottom))}
   .legend p{font-size:13px}
 }
 @media(max-width:370px){
-  .action{font-size:13px;padding-inline:6px}
+  .action{font-size:13px;padding-inline:8px 11px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 

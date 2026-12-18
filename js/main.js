@@ -21,7 +21,7 @@
   }
 
   function read(view) {
-    if(view==='log' && harbour.near()!=='log') return;
+    if(view==='log' && $('#mill').hidden) return;
     if(!dialog.open) {
       harbour.pause();
       origin = document.activeElement;

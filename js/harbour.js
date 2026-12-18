@@ -273,7 +273,7 @@ function createHarbour(canvas, announce) {
         p.sign.classList.toggle('near',port===p);
         p.sign.querySelector('span').textContent = port===p && !coarse.matches ? 'E' : '↗';
       }
-      announce(port ? 'Press E to open '+(port.sign===mill?'the ship log':port.sign.dataset.view) : '');
+      announce(port ? 'Press E to open '+(port.sign===mill?'the ship’s log':port.sign.dataset.view) : '');
     }
   }
 
@@ -382,23 +382,37 @@ function createHarbour(canvas, announce) {
     const edge=clamp(right,0,width);
     const onScreen = right>0 && left<width && bottom>=shoreTop(edge) &&
       top<=Math.min(height,shoreBottom(edge));
-    const hidden = p!==nearest && (p===windmill || !onScreen);
+    const hidden = !onScreen && p!==nearest;
     if (p.sign.hidden!==hidden) p.sign.hidden=hidden;
     if (hidden) return;
 
     const {halfWidth,halfHeight}=p;
-    const sx=clamp(x+(p===windmill ? -1 : .5)*p.scale,halfWidth+12,width-halfWidth-12);
-    const anchor=y+(p.sign===works ? 2.28 : 2.72)*p.scale;
-    // Keep the whole sign readable as its dock passes behind the paper.
-    const nearEdge=sx-halfWidth;
-    const sy=clamp(anchor,shoreTop(nearEdge)+halfHeight+10,
-      Math.min(resetTop,shoreBottom(nearEdge))-halfHeight-16);
-    // Let the sail show through while the sign stays anchored to the dock.
-    const dx=boat.x+camera.x-sx, dy=boat.y+camera.y-sy;
-    const crossing=Math.abs(dx)<halfWidth+unit && dy> -halfHeight-unit && dy<halfHeight+3*unit;
-    if(crossing!==p.crossing) {
-      p.sign.classList.toggle('crossing',crossing);
-      p.crossing=crossing;
+    const rim=halfWidth+10;
+    let sx=clamp(x+(p===windmill ? -1 : .5)*p.scale,rim,width-rim);
+    const lift=p===nearest && !reduced.matches ? 6 : 0;
+    const anchor=y+(p.sign===works ? 2.28 : 2.72)*p.scale-lift;
+
+    // The board and its short post clear the boat as a single, opaque piece.
+    // Move aside at a glancing contact. On a direct approach hop below the bow.
+    const bx=boat.x+camera.x, by=boat.y+camera.y;
+    const gap=halfWidth+1.6*unit;
+    const above=by-(portrait ? 3.5 : 4.2)*unit-halfHeight*1.5;
+    const below=by+1.45*unit+halfHeight*1.35+4;
+    const dx=sx-bx;
+    const side=bx+(dx<0 ? -gap : gap);
+    const sidestep=Math.abs(side-sx);
+    const stepAside=side>=rim && side<=width-rim && Math.abs(dx)<gap &&
+      anchor>above && anchor<below && sidestep<Math.min(below-anchor,gap-halfWidth*.5);
+    if(stepAside) sx=side;
+
+    const edgeX=sx-halfWidth;
+    const topLimit=shoreTop(edgeX)+halfHeight*1.35+6;
+    const bottomLimit=Math.min(resetTop,shoreBottom(edgeX))-halfHeight*1.5-6;
+    let sy=clamp(anchor,topLimit,bottomLimit);
+    if(!stepAside && Math.abs(dx)<gap && sy>above && sy<below) {
+      if(below<=bottomLimit) sy=below;
+      else if(above>=topLimit) sy=above;
+      else sx=clamp(side,rim,width-rim);
     }
     const px=Math.round(sx), py=Math.round(sy);
     if(px!==p.signX || py!==p.signY) {
@@ -488,7 +502,7 @@ function createHarbour(canvas, announce) {
     const x = e.clientX-camera.x, y = e.clientY-camera.y;
     if(e.clientY<shoreTop(e.clientX) || e.clientY>shoreBottom(e.clientX)) return;
     const hit = islands.find(p=> {
-      if (p===windmill && p!==nearest) return false;
+      if (p.sign.hidden) return false;
       const d=sea.relative(p,x,y);
       return sea.closest(p,x,y).distance<=0 ||
         sprites[p.name].covers(-d.x/p.scale,-d.y/p.scale);
