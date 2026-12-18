@@ -26,6 +26,9 @@ function voyage(reduced=false) {
       getBoundingClientRect:()=>boxes[name]
     };
   }
+  for(const [id,view] of Object.entries({works:'experience',tower:'projects',mill:'log'})) {
+    element('#'+id).dataset.view=view;
+  }
   const canvas={
     clientWidth:1366, clientHeight:768, after:noop, toDataURL:noop,
     getContext:()=>ctx, setAttribute:noop, addEventListener:noop
@@ -101,25 +104,61 @@ test('Ship’s Log appears offshore before docking and leaves with the island',(
   }
 });
 
-test('a sign steps clear of the hull and returns to the dock without a delay',()=>{
+// Line up with each sign on the empty chart, then sail through it both ways.
+// With no quay collision or proximity here, only the visible board can enable E.
+for (const [name,across,along,frames] of [
+  ['works',83,'w',55], ['tower',-89,'s',55], ['mill',-31,'w',207]
+]) {
+  test(name+' stays attached to its island when approached from either side',()=>{
+    for(const reduced of [false,true]) {
+      const {harbour,advance,element,image}=voyage(reduced);
+      const sign=element('#'+name);
+      const steer=across>0?'d':'a';
+      harbour.move(steer,true);
+      for(let i=0;i<Math.abs(across);i++) advance();
+      harbour.move(steer,false);
+      let offset;
+      for(const key of [along,along==='w'?'s':'w']) {
+        harbour.move(key,true);
+        let reached=false;
+        for(let i=0;i<frames;i++) {
+          advance();
+          if(sign.hidden) continue;
+          const [x,y]=sign.style.translate.split(' ').map(parseFloat);
+          if(y<290 || y>610) continue; // Exclude the paper margins.
+          const island=image(name);
+          offset ??= {x:x-island.x,y:y-island.y};
+          assert.ok(Math.abs(x-island.x-offset.x)<=1,'sign moved sideways');
+          assert.ok(Math.abs(y-island.y-offset.y)<=1,'sign jumped vertically');
+          if(Math.abs(x-691)<28 && Math.abs(y-449)<18) {
+            assert.equal(harbour.near(),sign.dataset.view);
+            reached=true;
+          }
+        }
+        harbour.move(key,false);
+        assert.ok(reached,'could not reach '+name+' while steering '+key);
+      }
+    }
+  });
+}
+
+test('sailing across Experience keeps its sign level with the quay',()=>{
   const {harbour,advance,element}=voyage(true);
   const sign=element('#works');
-  const home=sign.style.translate;
-  let crossed=false;
-  for(const key of ['d','a']){
+  const start=sign.style.translate;
+  let [lastX,level]=start.split(' ').map(parseFloat);
+  for(const key of ['d','a']) {
     harbour.move(key,true);
-    for(let i=0;i<96;i++){
+    for(let i=0;i<120;i++){
       advance();
       const [x,y]=sign.style.translate.split(' ').map(parseFloat);
-      if(Math.abs(x-691)<110){
-        assert.ok(y>510,'sign must clear the bow and stay readable');
-        crossed=true;
-      }
+      assert.equal(y,level);
+      assert.ok(Math.abs(x-lastX)<=5,'sideways jump');
+      lastX=x;
     }
     harbour.move(key,false);
   }
-  assert.ok(crossed);
-  assert.equal(sign.style.translate,home);
+  assert.equal(sign.style.translate,start);
 });
 
 test('Return to port resets both signs synchronously',()=>{

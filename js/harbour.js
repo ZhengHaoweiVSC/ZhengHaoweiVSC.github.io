@@ -264,9 +264,14 @@ function createHarbour(canvas, announce) {
     camera.y += (home.y+lookAhead-boat.y-camera.y)*amount;
   }
 
-  function guide(x,y) {
-    const port = islands.find(p =>
-      sea.closest(p,x,y).distance < hullRadius+1.65*unit) || null;
+  function guide() {
+    // A sign is a target in its own right, even where the quay curves away.
+    const x=boat.x+camera.x, y=boat.y+camera.y;
+    const port = islands.find(p => !p.sign.hidden && (
+      (Math.abs(x-p.signX)<=p.halfWidth+hullRadius &&
+       Math.abs(y-p.signY)<=p.halfHeight+hullRadius) ||
+      sea.closest(p,boat.x,boat.y).distance < hullRadius+1.65*unit
+    )) || null;
     if(nearest !== port) {
       nearest = port;
       for(const p of islands){
@@ -380,41 +385,22 @@ function createHarbour(canvas, announce) {
     const left=x+image.x*p.scale, top=y+image.y*p.scale;
     const right=left+image.w*p.scale, bottom=top+image.h*p.scale;
     const edge=clamp(right,0,width);
-    const onScreen = right>0 && left<width && bottom>=shoreTop(edge) &&
-      top<=Math.min(height,shoreBottom(edge));
-    const hidden = !onScreen && p!==nearest;
+    const hidden = right<=0 || left>=width || bottom<shoreTop(edge) ||
+      top>Math.min(height,shoreBottom(edge));
     if (p.sign.hidden!==hidden) p.sign.hidden=hidden;
     if (hidden) return;
 
+    // Only the island projection and viewport margins position the sign.
+    // Approaching, hovering and opening it must leave the target in place.
     const {halfWidth,halfHeight}=p;
     const rim=halfWidth+10;
-    let sx=clamp(x+(p===windmill ? -1 : .5)*p.scale,rim,width-rim);
-    const lift=p===nearest && !reduced.matches ? 6 : 0;
-    const anchor=y+(p.sign===works ? 2.28 : 2.72)*p.scale-lift;
-
-    // The board and its short post clear the boat as a single, opaque piece.
-    // Move aside at a glancing contact. On a direct approach hop below the bow.
-    const bx=boat.x+camera.x, by=boat.y+camera.y;
-    const gap=halfWidth+1.6*unit;
-    const above=by-(portrait ? 3.5 : 4.2)*unit-halfHeight*1.5;
-    const below=by+1.45*unit+halfHeight*1.35+4;
-    const dx=sx-bx;
-    const side=bx+(dx<0 ? -gap : gap);
-    const sidestep=Math.abs(side-sx);
-    const stepAside=side>=rim && side<=width-rim && Math.abs(dx)<gap &&
-      anchor>above && anchor<below && sidestep<Math.min(below-anchor,gap-halfWidth*.5);
-    if(stepAside) sx=side;
-
-    const edgeX=sx-halfWidth;
-    const topLimit=shoreTop(edgeX)+halfHeight*1.35+6;
-    const bottomLimit=Math.min(resetTop,shoreBottom(edgeX))-halfHeight*1.5-6;
-    let sy=clamp(anchor,topLimit,bottomLimit);
-    if(!stepAside && Math.abs(dx)<gap && sy>above && sy<below) {
-      if(below<=bottomLimit) sy=below;
-      else if(above>=topLimit) sy=above;
-      else sx=clamp(side,rim,width-rim);
-    }
-    const px=Math.round(sx), py=Math.round(sy);
+    // The mill's path runs straight up the middle. Keep its sign by the rocks.
+    const anchorX=p===windmill ? x-halfWidth-1.45*p.scale : x+.5*p.scale;
+    const px=Math.round(clamp(anchorX,rim,width-rim));
+    const edgeX=px-halfWidth;
+    const anchorY=y+(p.sign===works ? 1.65 : 2)*p.scale;
+    const py=Math.round(clamp(anchorY,shoreTop(edgeX)+halfHeight+8,
+      Math.min(resetTop,shoreBottom(edgeX))-halfHeight*1.5-6));
     if(px!==p.signX || py!==p.signY) {
       p.sign.style.translate=px+'px '+py+'px';
       p.signX=px;
@@ -437,7 +423,6 @@ function createHarbour(canvas, announce) {
       ctx.fillStyle = 'rgba(255,249,211,'+(.65*flicker)+')';
       ctx.fillRect(x+unit*flicker*.5,y,unit*(.06+.36*flicker),1.5);
     }
-    guide(boat.x,boat.y);
     const visible=[];
     for (const p of places) {
       const delta=sea.relative(p,boat.x,boat.y);
@@ -451,6 +436,7 @@ function createHarbour(canvas, announce) {
       }
       visible.push({p,x,y,delta});
     }
+    guide();
     // See the player through tall scenery while sailing behind it.
     let painted=false;
     const player=()=>{
